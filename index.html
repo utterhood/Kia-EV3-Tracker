@@ -173,7 +173,31 @@ body .metrics{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}
 @media(max-width:650px){#inventory .filters .search{grid-column:1/-1}#inventory .filters .search input{font-size:16px}}
 
 .ev3-compact-mix #geography[style*="--ev3-geo-height"]{height:var(--ev3-geo-height);max-height:var(--ev3-geo-height);overflow-y:auto}
-</style></head>
+</style><style data-stable-mix>body .stable-mix :is(#combinations,#colors){max-height:none;overflow:visible;scrollbar-gutter:auto}
+body .stable-mix .mix-state-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:0 12px 4px;font-size:11px}
+body .stable-mix .mix-state-tools[hidden]{display:none}
+.mix-state-count{margin-right:auto}
+.mix-state-tools button{padding:4px 6px;font-size:11px}
+.stable-mix .bar-row[aria-pressed="true"]{background:#dcefe9;box-shadow:inset 3px 0 #147d71}
+body .stable-mix #geography{overflow:auto;overscroll-behavior:contain}
+@media(min-width:1051px){
+body .stable-mix{align-items:stretch}
+body .stable-mix>.panel{min-height:var(--mix-widest-height,190px)}
+body .stable-mix>.panel:last-child{display:flex;flex-direction:column;min-height:190px}
+body .stable-mix #geography,body .ev3-compact-mix .stable-mix #geography[style]{display:block;height:auto;flex:1 1 0;min-height:108px;max-height:none;contain:size}
+}
+@media(max-width:1050px){
+body .stable-mix>.panel:has(#combinations){min-height:var(--mix-trim-height,85px)}
+body .stable-mix>.panel:has(#colors){min-height:var(--mix-color-height,85px)}
+body .stable-mix #geography,body .ev3-compact-mix .stable-mix #geography[style]{height:190px;max-height:none}
+}
+@media(pointer:coarse){.mix-state-tools button{min-height:38px}}
+
+@media(min-width:1051px){body.ev3-compact-mix .stable-mix{align-items:stretch}}
+@media(min-width:900px) and (pointer:fine){
+body .stable-mix :is(#combinations,#colors) .bar-row{grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding-block:2px;min-height:0}
+body .stable-mix :is(#combinations,#colors) .bar-track{grid-column:1/-1;height:3px}
+}</style></head>
 <body><header><div class="brand">EV3 <span>Tracker</span></div><div class="header-links"><a href="#movement">Trends</a><a href="#inventory">Inventory</a><a href="#returns">Reappearances</a></div><span class="readonly">Read-only daily snapshot</span></header>
 <main><div class="heading"><div><p class="eyebrow">KIA EV3 · NATIONAL INVENTORY</p><h1>Inventory &amp; market movement</h1><p class="muted" id="snapshot"></p></div><div class="snapshot-note" id="freshness"></div></div>
 <section class="metrics" aria-label="Unfiltered snapshot totals" id="metrics"></section>
@@ -937,4 +961,106 @@ $('export-csv').onclick=()=>{
  addEventListener('storage',e=>{if(e.key!==KEY||storageMode!=='persistent')return;try{favorites=e.newValue===null?[]:decodeLibrary(e.newValue);renderFavorites();announce('Favorites updated from another tab.');}catch{announce('Another tab supplied an invalid favorite library. Your current favorites were retained.',true);}});
  load();renderFavorites();if(location.hash.startsWith('#ev3fs='))receive(location.hash.slice(7));
 })();
-</script></body></html>
+</script><script data-stable-mix>(() => {
+ const $id=id=>document.getElementById(id);
+ const mix=document.querySelector('.breakdown-grid'), t=$id('combinations'), c=$id('colors'), g=$id('geography'), mode=$id('geography-mode');
+ if(!mix||!t||!c||!g||!mode||typeof selectRows!=='function'||typeof render!=='function')return;
+ const panes=[t,c,g].map(x=>x.closest('.panel'));
+ const field=Object.hasOwn(filters,'state')?'state':'dealerState';
+ const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+ const picker=make('div','','mix-state-tools'), apply=make('button','Search selected'), clear=make('button','Clear states');
+ const count=make('span','','mix-state-count');
+ count.setAttribute('aria-live','polite');
+ for(const b of [apply,clear])b.type='button';
+ picker.append(count,apply,clear);
+ mode.closest('.panel-heading').after(picker);
+ g.tabIndex=0;g.setAttribute('aria-label','Geography results');
+ mix.classList.add('stable-mix');
+ let selected=null,lastApplied='',scroll=0,lastMode=mode.value,width=0,heights=[0,0];
+ const isStates=()=>mode.value==='state'||mode.value==='dealerState';
+ const current=()=>[...filters[field]];
+ const key=()=>JSON.stringify(current().sort());
+ const lockSize=()=>{
+  if(mix.clientWidth===0)return;
+  const now=mix.clientWidth;
+  if(Math.abs(width-now)>1){width=now;heights=[0,0];}
+  [t,c].forEach((x,i)=>{
+   const chrome=panes[i].getBoundingClientRect().height - x.getBoundingClientRect().height;
+   heights[i]=Math.max(heights[i],Math.ceil(x.scrollHeight+chrome));
+  });
+  mix.style.setProperty('--mix-widest-height', Math.max(heights[0],heights[1],190)+'px');
+  mix.style.setProperty('--mix-trim-height', Math.max(heights[0],85)+'px');
+  mix.style.setProperty('--mix-color-height', Math.max(heights[1],85)+'px');
+ };
+ const paint=()=>{
+  const values=selected||new Set(current());
+  count.textContent=values.size?values.size+' selected':'Select states';
+  apply.disabled=!values.size;
+  clear.disabled=!values.size&&!filters[field].size;
+  for(const b of g.querySelectorAll('[data-mix-state]'))b.setAttribute('aria-pressed',String(values.has(b.dataset.mixState)));
+ };
+ const commit=values=>{
+  filters[field]=new Set(values);selected=null;
+  if(typeof dealerSite!=='undefined')dealerSite=null;
+  window.favoriteSearches?.clearDealerConstraint?.();
+  if(typeof detailVin!=='undefined')detailVin=null;
+  page=0;render();sync();
+ };
+ apply.onclick=()=>{const v=selected||new Set(current());if(v.size)commit(v);};
+ clear.onclick=()=>commit([]);
+ g.addEventListener('scroll',()=>{if(isStates())scroll=g.scrollTop;});
+
+ const trimLadder=['LIGHT','LIGHT LONG RANGE','WIND','LAND','WAVE','GT LINE','GT'];
+ const drivetrains=['FWD','RWD','AWD'];
+ function barKey(button){
+  const label=button.firstElementChild.textContent;
+  const pieces=label.toUpperCase().split('\u00b7').map(s=>s.trim());
+  const drive=pieces.find(s=>drivetrains.includes(s))||(label.toUpperCase().match(/\b(FWD|RWD|AWD)\b/)||[])[0];
+  let trim=pieces[0].replace(/\s+W\/O?\s+NIGHTFALL.*$/,'').replace(/\s+NIGHTFALL.*$/,'').replace(/\s+\((?:LTR|LTS)\)$/,'').replace(/\s+\b(FWD|RWD|AWD)\b$/,'').replaceAll('-',' ').trim();
+  trim=({LT:'LIGHT',LTS:'LIGHT',LTR:'LIGHT LONG RANGE',GTL:'GT LINE','LIGHT SHORT RANGE':'LIGHT','LIGHT STANDARD RANGE':'LIGHT'})[trim]||trim;
+  return [trimLadder.includes(trim)?trimLadder.indexOf(trim):99,drivetrains.includes(drive)?drivetrains.indexOf(drive):99,label.includes('w/o Nightfall')?0:label.includes('w/ Nightfall')?1:2,label];
+ }
+ function sortTrims(){
+  const before=[...t.querySelectorAll(':scope > .bar-row')];
+  const after=before.map(b=>[b,barKey(b)]).sort(([,a],[,b])=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3].localeCompare(b[3])).map(([b])=>b);
+  if(after.some((b,i)=>b!==before[i]))t.append(...after);
+ }
+
+
+ function sync(){
+  sortTrims();
+  lockSize();
+  if(lastMode!==mode.value){lastMode=mode.value;scroll=0;selected=null;}
+  picker.hidden=!isStates();
+  if(!isStates())return;
+  if(lastApplied!==key()){lastApplied=key();selected=null;}
+  const orig=filters[field];let rows;
+  try{filters[field]=new Set();rows=selectRows();}finally{filters[field]=orig;}
+  const tally=new Map();
+  for(const r of rows)if(r[field])tally.set(r[field],(tally.get(r[field])||0)+1);
+  for(const s of current())if(!tally.has(s))tally.set(s,0);
+  if(selected)for(const s of selected)if(!tally.has(s))tally.set(s,0);
+  const max=Math.max(1,...tally.values()), f=document.createDocumentFragment();
+  for(const [s,n] of [...tally].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))){
+   const b=make('button','','bar-row');b.type='button';b.dataset.mixState=s;b.dataset.count=n;
+   b.title='Click to select; double-click to search only '+s;
+   b.setAttribute('aria-label',s+': '+n+' matching vehicles');
+   const bar=make('span','','bar-track'), fill=make('i');fill.style.width=(n/max*100)+'%';bar.append(fill);
+   b.append(make('span',s),make('strong',n.toLocaleString()),bar);
+   b.onclick=e=>{if(e.detail>1)return;if(!selected)selected=new Set(current());if(selected.has(s))selected.delete(s);else selected.add(s);paint();};
+   b.ondblclick=e=>{e.preventDefault();commit([s]);};
+   f.append(b);
+  }
+  if(!tally.size)f.append(make('p','No matching states','muted'));
+  const focused=document.activeElement?.dataset?.mixState;
+  g.replaceChildren(f);g.scrollTop=scroll;
+  if(focused)for(const b of g.querySelectorAll('[data-mix-state]'))if(b.dataset.mixState===focused){b.focus({preventScroll:true});break;}
+  paint();
+ }
+ // Both tracker families redraw these lists on normal search, filter, geography mode and reset.
+ const watcher=new MutationObserver(sync);
+ watcher.observe(t,{childList:true});watcher.observe(c,{childList:true});
+ $id('reset')?.addEventListener('click',()=>{selected=null;scroll=0;},true);
+ addEventListener('resize',lockSize);
+ sync();
+})();</script></body></html>
