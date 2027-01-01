@@ -212,6 +212,20 @@ body .stable-mix :is(#combinations,#colors) .bar-track{grid-column:1/-1;height:3
 .mix-heading-copy{display:flex;flex-direction:column;gap:2px}
 .mix-filter-hint{font-size:12px;line-height:1.25}
 body .stable-mix .mix-select-tools:has(.mix-state-count:empty):not(:has(button)){display:none}
+</style><style data-compact-copy-v1>
+body .production-copy{margin:2px 0 0;line-height:1.3;font-size:12px;color:var(--muted)}
+body .production-copy>summary,body .favorite-copy-help>summary{cursor:pointer;color:inherit;overflow-wrap:anywhere}
+body .production-copy .production-note{margin-top:6px}
+body .favorite-searches .favorite-empty{padding:0;border:0;background:transparent;margin:3px 0 5px}
+body .favorite-searches .favorite-list:empty{display:none}
+body .favorite-searches .favorite-list{min-height:0}
+body .favorite-searches .favorite-foot>div,body .compact-favorite-meta{display:flex;align-items:flex-start;gap:5px 12px;flex-wrap:wrap;flex:1;min-width:0}
+body .favorite-searches .favorite-foot>div>p,body .compact-favorite-meta>p{margin:0}
+body .favorite-searches .favorite-foot details,body .favorite-searches .favorite-copy-help{max-width:100%}
+body .favorite-searches .favorite-copy-help[open]{flex-basis:100%}
+body .favorite-searches .favorite-copy-help p{margin:5px 0;line-height:1.5}
+body .compact-favorite-meta{font-size:12px;color:var(--muted);margin-top:3px}
+body .combined-pricing>summary,body .ev3-about-pricing>summary{white-space:normal;overflow-wrap:anywhere}
 </style></head>
 <body><header><div class="brand">EV3 <span>Tracker</span></div><div class="header-links"><a href="#movement">Trends</a><a href="#inventory">Inventory</a><a href="#returns">Reappearances</a></div><span class="readonly">Read-only daily snapshot</span></header>
 <main><div class="heading"><div><p class="eyebrow">KIA EV3 · NATIONAL INVENTORY</p><h1>Inventory &amp; market movement</h1><p class="muted" id="snapshot"></p></div><div class="snapshot-note" id="freshness"></div></div>
@@ -221,7 +235,7 @@ body .stable-mix .mix-select-tools:has(.mix-state-count:empty):not(:has(button))
 <section class="panel production-tracking" aria-labelledby="production-title">
 <h2 id="production-title">VIN Production Tracking</h2>
 <p class="muted" id="production-summary"></p><div id="production-namespaces"></div>
-<p class="muted production-note">Serial coverage is not a U.S. market share or production percentage. Missing numbers do not establish unsold vehicles, exports, actual builds, or a particular destination. The highest observed VIN serial is not necessarily the highest vehicle actually produced.</p>
+<details class="production-copy"><summary>Observed serials, not production totals, sales or market share.</summary><p class="muted production-note">Serial coverage is not a U.S. market share or production percentage. Missing numbers do not establish unsold vehicles, exports, actual builds, or a particular destination. The highest observed VIN serial is not necessarily the highest vehicle actually produced.</p></details>
 </section>
 <details class="history-details vin-history" id="vin-history">
 <summary>Historical VIN Tracking</summary>
@@ -237,13 +251,13 @@ body .stable-mix .mix-select-tools:has(.mix-state-count:empty):not(:has(button))
 <nav id="views" aria-label="Inventory views"></nav>
 <section class="panel" id="inventory"><section class="favorite-searches" aria-labelledby="favorite-title">
 <div class="favorite-heading"><h2 id="favorite-title">Favorite searches <span id="favorite-count"></span></h2><div class="favorite-actions"><button id="favorite-save" class="favorite-primary">Save search</button><button id="favorite-manage">Manage</button><button id="favorite-share">Share search</button></div></div>
-<p class="favorite-help">Set your filters once, then save a name. One click runs a favorite and replaces all current criteria.</p>
+
 <div class="favorite-list" id="favorite-list" aria-label="Saved favorite searches"></div>
-<p class="favorite-empty" id="favorite-empty">Your searches will appear here. Try a region, a few colors, and Dealer Stock—then choose Save search.</p>
+<p class="favorite-empty" id="favorite-empty">No saved searches.</p>
 <p class="favorite-message" id="favorite-message" role="status" aria-live="polite"></p>
 <p class="favorite-missing" id="favorite-missing" role="status" hidden></p>
 <div class="favorite-shared" id="favorite-shared" hidden><span id="favorite-shared-label"></span><button id="favorite-save-shared">Save this favorite</button></div>
-<div class="favorite-foot"><div><p id="favorite-storage"></p><details><summary>What is saved? View current criteria</summary><p>Search text, all filters including exact trim/drivetrain combinations, inventory view, and both VIN and dealer-location drilldowns. Choices use OR within a field and AND across fields. Sorting and chart period stay as you set them.</p><p id="favorite-current"></p></details></div><button id="favorite-import-open">Open shared search…</button></div>
+<div class="favorite-foot"><div><p id="favorite-storage"></p><details class="favorite-copy-help"><summary>Favorite search help</summary><p class="favorite-help">Set your filters once, then save a name. One click runs a favorite and replaces all current criteria.</p><p>Your searches will appear here. Try a region, a few colors, and Dealer Stock—then choose Save search.</p><p>Saved in this browser at this website. No automatic sync.</p><p><strong>What is saved? Current criteria:</strong></p><p>Search text, all filters including exact trim/drivetrain combinations, inventory view, and both VIN and dealer-location drilldowns. Choices use OR within a field and AND across fields. Sorting and chart period stay as you set them.</p><p id="favorite-current"></p></details></div><button id="favorite-import-open">Open shared search…</button></div>
 </section><div class="filters"><label class="search">Search VIN, dealer, city or ZIP<input id="search" type="search" placeholder="VIN, dealer, city or ZIP…" autocomplete="off"></label><div id="selects"></div><button id="reset">Clear all filters</button></div>
 <div class="scope-bar"><span id="scope-label">All VINs in selected view</span><button id="clear-scope" hidden>Clear drilldown</button></div></section>
 <div class="breakdown-heading"><div class="mix-heading-copy"><h2>Inventory mix</h2><span class="muted mix-filter-hint">Select items to filter inventory.</span></div><span id="mix-caption" class="muted"></span></div>
@@ -717,7 +731,7 @@ $('export-csv').onclick=()=>{
  const price=document.querySelector('#vehicle-table > .pricing-note');
  if(price){
   const about=el('details',undefined,'ev3-about-pricing');
-  about.append(el('summary','About pricing'),price.cloneNode(true));
+  about.append(el('summary','About pricing · not transaction prices'),price.cloneNode(true));
   const exportStatus=$('export-status');
   if(exportStatus?.textContent.trim().startsWith('CSV exports all rows')){about.append(el('p',exportStatus.textContent,'muted'));exportStatus.textContent='';}
   const resultPanel=$('view-title').closest('.results');
@@ -834,7 +848,7 @@ $('export-csv').onclick=()=>{
  }
  function announce(value,error=false){message.textContent=value;message.dataset.kind=error?'error':'info';}
  function storageLabel(){
-  $('favorite-storage').textContent=storageMode==='persistent'?'Saved in this browser at this website. No automatic sync.':'Temporary for this tab only. '+storageReason;
+  $('favorite-storage').textContent=storageMode==='persistent'?'Browser only · no sync':'Temporary for this tab only. '+storageReason;
   $('favorite-storage').dataset.kind=storageMode==='persistent'?'info':'error';
  }
  function decodeLibrary(raw){
